@@ -1,0 +1,22 @@
+{
+  "北京市": {
+    "date": "2026-05-11",
+    "location": "北京市",
+    "condition": "light_rain",
+    "conditionName": "小雨",
+    "icon": "🌦️",
+    "temperature": {
+      "high": 25,
+      "low": 8,
+      "current": 19
+    },
+    "humidity": 72,
+    "windSpeed": 1,
+    "uvIndex": 2,
+    "rainfall": 5,
+    "tips": [
+      "🌧️ 有降雨，可适当减少人工浇水"
+    ],
+    "cachedAt": "2026-05-11T03:27:05.245Z"
+  }
+}

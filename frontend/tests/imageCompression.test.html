@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片压缩测试</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, sans-serif; padding: 2rem; max-width: 900px; margin: 0 auto; }
+        h1 { margin-bottom: 1rem; color: #2d3748; }
+        .test-container { background: #f7fafc; padding: 1.5rem; border-radius: 10px; margin-bottom: 1.5rem; }
+        .test-result { margin-top: 1rem; padding: 1rem; border-radius: 8px; }
+        .pass { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+        .fail { background: #fff5f5; border: 1px solid #feb2b2; color: #c53030; }
+        .test-case { margin-bottom: 1rem; padding: 1rem; background: white; border-radius: 8px; }
+        .test-case h3 { margin-bottom: 0.5rem; color: #2d3748; }
+        .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+        .metric { font-size: 0.875rem; color: #4a5568; }
+        .comparison { display: flex; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+        .image-box { flex: 1; min-width: 200px; }
+        .image-box img { max-width: 100%; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .image-label { font-size: 0.75rem; color: #718096; margin-top: 0.25rem; text-align: center; }
+        input[type="file"] { margin: 1rem 0; padding: 0.5rem; }
+        button { padding: 0.75rem 1.5rem; background: #667eea; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+        button:hover { background: #5a67d8; }
+        .status { margin-top: 1rem; padding: 0.75rem; border-radius: 8px; }
+        #summary { margin-top: 2rem; padding: 1.5rem; background: #edf2f7; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <h1>🖼️ 图片压缩功能测试</h1>
+    
+    <div class="test-container">
+        <h2>测试说明</h2>
+        <p>本页面测试前端图片压缩功能。压缩策略：</p>
+        <ul style="margin-left: 1.5rem; margin-top: 0.5rem; color: #4a5568;">
+            <li>最大尺寸：1024 x 1024 像素</li>
+            <li>JPEG 质量：70%</li>
+            <li>保持宽高比</li>
+            <li>支持所有常见图片格式</li>
+        </ul>
+        
+        <input type="file" id="testImage" accept="image/*" multiple>
+        <button onclick="runTests()">开始测试</button>
+        
+        <div id="status" class="status hidden"></div>
+    </div>
+    
+    <div id="testResults"></div>
+    
+    <div id="summary" class="hidden">
+        <h2>📊 测试总结</h2>
+        <div id="summaryContent"></div>
+    </div>
+
+    <script>
+        function compressImage(file, maxWidth = 1024, maxHeight = 1024, quality = 0.7) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                
+                reader.onload = (event) => {
+                    const img = new Image();
+                    img.src = event.target.result;
+                    
+                    img.onload = () => {
+                        let { width, height } = img;
+                        
+                        if (width > maxWidth || height > maxHeight) {
+                            const ratio = Math.min(maxWidth / width, maxHeight / height);
+                            width = Math.floor(width * ratio);
+                            height = Math.floor(height * ratio);
+                        }
+                        
+                        const canvas = document.createElement('canvas');
+                        canvas.width = width;
+                        canvas.height = height;
+                        
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        
+                        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+                        
+                        const compressedSize = Math.round((compressedDataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+                        
+                        resolve({
+                            originalSize: file.size,
+                            compressedSize,
+                            originalWidth: img.width,
+                            originalHeight: img.height,
+                            compressedWidth: width,
+                            compressedHeight: height,
+                            dataUrl: compressedDataUrl,
+                            originalDataUrl: event.target.result,
+                            compressionRatio: ((1 - compressedSize / file.size) * 100).toFixed(1)
+                        });
+                    };
+                    
+                    img.onerror = reject;
+                };
+                
+                reader.onerror = reject;
+            });
+        }
+        
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+        
+        function assert(condition, message) {
+            return { pass: condition, message };
+        }
+        
+        async function runTests() {
+            const fileInput = document.getElementById('testImage');
+            const files = fileInput.files;
+            const resultsDiv = document.getElementById('testResults');
+            const statusDiv = document.getElementById('status');
+            
+            if (files.length === 0) {
+                statusDiv.textContent = '⚠️ 请先选择测试图片';
+                statusDiv.className = 'status';
+                statusDiv.style.background = '#fff3cd';
+                statusDiv.style.color = '#856404';
+                statusDiv.classList.remove('hidden');
+                return;
+            }
+            
+            statusDiv.textContent = '⏳ 正在运行测试...';
+            statusDiv.className = 'status';
+            statusDiv.style.background = '#bee3f8';
+            statusDiv.style.color = '#2b6cb0';
+            statusDiv.classList.remove('hidden');
+            
+            resultsDiv.innerHTML = '';
+            let allPassed = 0;
+            let totalTests = 0;
+            
+            for (const file of files) {
+                const testResult = document.createElement('div');
+                testResult.className = 'test-container';
+                
+                const testCase = document.createElement('div');
+                testCase.className = 'test-case';
+                testCase.innerHTML = `
+                    <h3>📄 ${file.name}</h3>
+                    <div class="metrics">
+                        <div class="metric">📐 原始尺寸: ${formatSize(file.size)}</div>
+                        <div class="metric">🔤 类型: ${file.type}</div>
+                    </div>
+                `;
+                testResult.appendChild(testCase);
+                
+                try {
+                    const result = await compressImage(file);
+                    
+                    const checks = [
+                        assert(
+                            result.compressedWidth <= 1024 && result.compressedHeight <= 1024,
+                            `压缩后尺寸: ${result.compressedWidth}x${result.compressedHeight} (限制: 1024x1024)`
+                        ),
+                        assert(
+                            Math.abs((result.compressedWidth / result.compressedHeight) - (result.originalWidth / result.originalHeight)) < 0.01,
+                            '宽高比保持不变'
+                        ),
+                        assert(
+                            result.compressedSize <= file.size,
+                            `压缩后更小: ${formatSize(result.compressedSize)} < ${formatSize(file.size)}`
+                        ),
+                        assert(
+                            parseFloat(result.compressionRatio) >= 0,
+                            `压缩率: ${result.compressionRatio}%`
+                        )
+                    ];
+                    
+                    checks.forEach(check => {
+                        totalTests++;
+                        if (check.pass) allPassed++;
+                    });
+                    
+                    const metricsDiv = document.createElement('div');
+                    metricsDiv.className = 'metrics';
+                    metricsDiv.innerHTML = `
+                        <div class="metric">📐 原始: ${result.originalWidth}x${result.originalHeight}</div>
+                        <div class="metric">🎯 压缩后: ${result.compressedWidth}x${result.compressedHeight}</div>
+                        <div class="metric">💾 原始: ${formatSize(result.originalSize)}</div>
+                        <div class="metric">💾 压缩后: ${formatSize(result.compressedSize)}</div>
+                        <div class="metric">📉 压缩率: ${result.compressionRatio}%</div>
+                        <div class="metric">✅ 测试: ${checks.filter(c => c.pass).length}/${checks.length}</div>
+                    `;
+                    
+                    const resultClass = checks.every(c => c.pass) ? 'pass' : 'fail';
+                    const resultDiv = document.createElement('div');
+                    resultDiv.className = `test-result ${resultClass}`;
+                    resultDiv.innerHTML = `
+                        <strong>${resultClass === 'pass' ? '✅ 所有检查通过' : '❌ 部分检查失败'}</strong>
+                    `;
+                    
+                    const comparison = document.createElement('div');
+                    comparison.className = 'comparison';
+                    comparison.innerHTML = `
+                        <div class="image-box">
+                            <img src="${result.originalDataUrl}" alt="原图">
+                            <div class="image-label">原图 (${formatSize(result.originalSize)})</div>
+                        </div>
+                        <div class="image-box">
+                            <img src="${result.dataUrl}" alt="压缩后">
+                            <div class="image-label">压缩后 (${formatSize(result.compressedSize)})</div>
+                        </div>
+                    `;
+                    
+                    testResult.appendChild(metricsDiv);
+                    testResult.appendChild(resultDiv);
+                    testResult.appendChild(comparison);
+                    
+                } catch (error) {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'test-result fail';
+                    errorDiv.innerHTML = `<strong>❌ 处理失败: ${error.message}</strong>`;
+                    testResult.appendChild(errorDiv);
+                    totalTests++;
+                }
+                
+                resultsDiv.appendChild(testResult);
+            }
+            
+            statusDiv.textContent = `✅ 测试完成！`;
+            statusDiv.style.background = '#f0fff4';
+            statusDiv.style.color = '#276749';
+            
+            const summaryDiv = document.getElementById('summary');
+            const summaryContent = document.getElementById('summaryContent');
+            summaryContent.innerHTML = `
+                <div style="font-size: 1.25rem; font-weight: bold; margin-bottom: 0.5rem;">
+                    ${allPassed}/${totalTests} 测试通过
+                </div>
+                <div style="color: #4a5568;">
+                    测试图片: ${files.length} 张 | 
+                    检查项: ${totalTests} 个 | 
+                    通过率: ${((allPassed / totalTests) * 100).toFixed(1)}%
+                </div>
+                <div style="margin-top: 1rem;">
+                    ${allPassed === totalTests ? '🎉 所有图片压缩测试通过！' : '⚠️ 部分测试需要关注'}
+                </div>
+            `;
+            summaryDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

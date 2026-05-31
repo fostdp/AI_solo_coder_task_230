@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>家庭菜园智能提醒</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <div class="header-content">
+                <h1>🌱 家庭菜园智能提醒</h1>
+                <nav class="nav-tabs">
+                    <button class="nav-tab active" data-tab="my-garden">我的菜园</button>
+                    <button class="nav-tab" data-tab="community">🏘️ 社区</button>
+                    <button class="nav-tab" data-tab="diagnosis">🔬 病虫害识别</button>
+                    <button class="nav-tab" data-tab="weather">🌤️ 天气</button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <section id="my-garden-tab" class="tab-content active">
+                <div class="tab-header">
+                    <h2>我的菜园</h2>
+                    <button id="addPlantingBtn" class="btn btn-primary">+ 添加种植</button>
+                </div>
+                <div class="content-with-sidebar">
+                    <aside class="sidebar">
+                        <div class="upcoming-reminders">
+                            <h3>📅 即将到来的提醒</h3>
+                            <div id="remindersList" class="reminders-list"></div>
+                        </div>
+                    </aside>
+                    <section class="content-area">
+                        <div id="plantingsList" class="plantings-grid"></div>
+                        <div id="emptyState" class="empty-state hidden">
+                            <div class="empty-icon">🌱</div>
+                            <h3>还没有种植记录</h3>
+                            <p>点击上方按钮添加您的第一个种植</p>
+                        </div>
+                    </section>
+                </div>
+            </section>
+
+            <section id="community-tab" class="tab-content hidden">
+                <div class="tab-header">
+                    <h2>🏘️ 邻居菜园</h2>
+                    <span class="community-info">浏览其他菜园，留言交流经验</span>
+                </div>
+                <div id="communityGardens" class="community-gardens"></div>
+                <div id="communityEmpty" class="empty-state hidden">
+                    <div class="empty-icon">🏘️</div>
+                    <h3>暂无公开菜园</h3>
+                    <p>把您的菜园设为公开，让邻居看到吧！</p>
+                </div>
+            </section>
+
+            <section id="diagnosis-tab" class="tab-content hidden">
+                <div class="tab-header">
+                    <h2>🔬 病虫害识别</h2>
+                    <span class="community-info">拍照识别，获取防治建议</span>
+                </div>
+                <div class="diagnosis-container">
+                    <div class="diagnosis-upload">
+                        <h3>上传照片</h3>
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">📷</div>
+                            <p>点击或拖拽上传植物照片</p>
+                            <p class="upload-hint">建议拍摄叶片、茎部或整体</p>
+                            <input type="file" id="diagnosisImage" accept="image/*" capture="environment">
+                        </div>
+                        <div id="diagnosisPreview" class="image-preview hidden"></div>
+                        <div class="diagnosis-form">
+                            <div class="form-group">
+                                <label>关联种植（可选）</label>
+                                <select id="diagnosisPlanting">
+                                    <option value="">不关联</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>备注说明</label>
+                                <textarea id="diagnosisNotes" rows="2" placeholder="描述发现的问题..."></textarea>
+                            </div>
+                            <button id="analyzeBtn" class="btn btn-primary btn-full" disabled>开始识别</button>
+                        </div>
+                    </div>
+                    <div id="diagnosisResults" class="diagnosis-results hidden">
+                        <h3>识别结果</h3>
+                        <div id="resultContent"></div>
+                    </div>
+                    <div class="diagnosis-history">
+                        <h3>📜 识别历史</h3>
+                        <div id="diagnosisHistory"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="weather-tab" class="tab-content hidden">
+                <div class="tab-header">
+                    <h2>🌤️ 天气与浇水</h2>
+                    <div class="weather-controls">
+                        <input type="text" id="weatherLocation" value="北京市" placeholder="输入城市">
+                        <button id="refreshWeather" class="btn btn-secondary">刷新</button>
+                    </div>
+                </div>
+                <div class="weather-container">
+                    <div class="current-weather" id="currentWeather">
+                    </div>
+                    <div class="weather-forecast">
+                        <h3>未来3天预报</h3>
+                        <div id="forecastContainer"></div>
+                    </div>
+                    <div class="watering-advice">
+                        <h3>💧 浇水建议</h3>
+                        <div id="wateringAdvice"></div>
+                        <button id="checkAndAdjust" class="btn btn-primary">根据降雨调整浇水提醒</button>
+                        <div id="adjustmentResult" class="adjustment-result hidden"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="addPlantingModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>添加种植记录</h2>
+                <button class="close-btn" onclick="closeModal('addPlantingModal')">&times;</button>
+            </div>
+            <form id="addPlantingForm" class="form">
+                <div class="form-group">
+                    <label>选择蔬菜种类</label>
+                    <select id="vegetableSelect" required></select>
+                </div>
+                <div class="form-group">
+                    <label>播种日期</label>
+                    <input type="date" id="sowingDate" required>
+                </div>
+                <div class="form-group">
+                    <label>种植位置（可选）</label>
+                    <input type="text" id="location" placeholder="如：阳台、院子、花盆等">
+                </div>
+                <div class="form-group">
+                    <label>备注（可选）</label>
+                    <textarea id="notes" rows="3" placeholder="记录一些特别信息..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="isPublic">
+                        公开到社区（邻居可见）
+                    </label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">开始种植</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="detailModal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 id="detailTitle">种植详情</h2>
+                <button class="close-btn" onclick="closeModal('detailModal')">&times;</button>
+            </div>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <div id="recordModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>记录操作</h2>
+                <button class="close-btn" onclick="closeModal('recordModal')">&times;</button>
+            </div>
+            <form id="recordForm" class="form">
+                <input type="hidden" id="recordPlantingId">
+                <div class="form-group">
+                    <label>操作类型</label>
+                    <select id="recordType" required>
+                        <option value="water">💧 浇水</option>
+                        <option value="fertilize">🌱 施肥</option>
+                        <option value="pest">🐛 除虫</option>
+                        <option value="observation">📝 观察记录</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>日期</label>
+                    <input type="date" id="recordDate" required>
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="recordNotes" rows="3" placeholder="记录一下今天的情况..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>上传照片（可选）</label>
+                    <input type="file" id="recordImage" accept="image/*">
+                    <div id="imagePreview" class="image-preview hidden"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">保存记录</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="communityDetailModal" class="modal hidden">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h2 id="communityDetailTitle">菜园详情</h2>
+                <button class="close-btn" onclick="closeModal('communityDetailModal')">&times;</button>
+            </div>
+            <div id="communityDetailContent"></div>
+        </div>
+    </div>
+
+    <div id="notification-banner" class="notification-banner hidden">
+        <div class="notification-content">
+            <span id="notification-message"></span>
+            <button id="notification-close" class="notification-close">&times;</button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
